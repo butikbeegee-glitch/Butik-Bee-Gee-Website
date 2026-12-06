@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Shopee authorization</title>
+<style>
+body{font-family:Arial,sans-serif;background:#faf6f0;color:#2b2b2b;margin:0;padding:24px}
+.card{max-width:560px;margin:40px auto;background:#fff;border-radius:12px;padding:24px;box-shadow:0 2px 12px rgba(0,0,0,.08)}
+h1{font-size:20px;margin:0 0 8px}.box{background:#f3efe8;border-radius:8px;padding:12px;margin:10px 0;word-break:break-all;font-family:monospace;font-size:14px}
+button{background:#8a3b2e;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-size:15px;cursor:pointer}
+small{color:#777}.bad{color:#b00020}
+</style></head><body><div class="card">
+<h1>Shopee authorization</h1>
+<div id="ok" style="display:none">
+<p>Authorization received. Copy the line below and give it to Claude (it is valid for only a few minutes).</p>
+<div class="box" id="line"></div>
+<button onclick="cp()">Copy</button> <span id="done"></span>
+<p><small>Nothing was sent anywhere. This page only shows what Shopee put in the address bar.</small></p>
+</div>
+<p id="no" class="bad" style="display:none">No code found. Open this page by pressing Authorize in Shopee, not directly.</p>
+</div>
+<script>
+var q=new URLSearchParams(location.search),c=q.get('code'),s=q.get('shop_id')||q.get('main_account_id');
+if(c&&s){document.getElementById('ok').style.display='block';
+document.getElementById('line').textContent='code='+c+'  shop_id='+s;}
+else document.getElementById('no').style.display='block';
+function cp(){var t=document.getElementById('line').textContent;
+(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){document.getElementById('done').textContent='Copied';}).catch(function(){var r=document.createRange();r.selectNode(document.getElementById('line'));getSelection().removeAllRanges();getSelection().addRange(r);document.getElementById('done').textContent='Selected - press Ctrl+C';});}
+</script></body></html>
