@@ -15,6 +15,6 @@ window.SHOP_CONFIG = {
   WHATSAPP_NUMBER: '601113106613',      // digits only, with country code
   HOLD_MINUTES: 15,                     // how long a piece is held while someone shops
   PHOTO_FOLDER: 'photos/',              // product photos live here (file names come from the database)
-  LOGO_FILE: 'BBGTL.png',               // same logo file as the main site
+  LOGO_FILE: 'img/logo.webp',           // same logo file as the main site
   HOME_PAGE: 'index.html'               // your existing home page
 };

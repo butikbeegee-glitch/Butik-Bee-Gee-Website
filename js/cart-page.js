@@ -1,19 +1,27 @@
 (function () {
   const S = window.Shop, $ = S.$, esc = S.esc;
   S.chrome('cart'); S.whatsappFloat('Hi Butik Bee Gee, I need help with my order.');
-  let items = [], stopTimers = null, flash = '';
+  let items = [], stopTimers = null, flash = '', formOpen = false, details = {};
   async function load() {
     const holds = await S.syncCart();
-    const rows = holds.length ? await S.api.catalog(S.getCountry()) : [];
+    let rows = [];
+    try { if (holds.length) rows = await S.api.catalog(S.getCountry()); }
+    catch (e) {
+      if (stopTimers) stopTimers();
+      $('#cart').innerHTML = '<div class="empty"><p>We could not load your cart. Please check your internet connection.</p><p style="margin-top:1rem"><button class="btn" id="retry">Try again</button></p></div>';
+      $('#retry').addEventListener('click', load); return;
+    }
     items = holds.map((h) => ({ h, r: rows.find((x) => x.product_id === h.product_id) })).filter((x) => x.r);
     draw();
   }
   function draw() {
     if (stopTimers) stopTimers();
-    if (!items.length) { $('#cart').innerHTML = '<div class="empty"><p>Your cart is empty.</p><p style="margin-top:1rem"><a class="btn" href="shop.html">Browse the shop</a></p></div>'; return; }
+    const alertHtml = flash ? '<div class="notice err" style="margin-bottom:1rem" role="alert">' + esc(flash) + '</div>' : '';
+    flash = '';
+    if (!items.length) { formOpen = false; $('#cart').innerHTML = alertHtml + '<div class="empty"><p>Your cart is empty.</p><p style="margin-top:1rem"><a class="btn" href="shop.html">Browse the shop</a></p></div>'; return; }
     const r0 = items[0].r, sub = items.reduce((a, x) => a + (x.r.price || 0), 0), ship = Math.max.apply(null, items.map((x) => x.r.ship_fee || 0));
     const f = (v) => S.fmt(v, r0.symbol, r0.decimals);
-    $('#cart').innerHTML = (flash ? '<div class="notice err" style="margin-bottom:1rem" role="alert">' + esc(flash) + '</div>' : '') + '<div class="cart-layout"><div id="lines">' + items.map((x) =>
+    $('#cart').innerHTML = alertHtml + '<div class="cart-layout"><div id="lines">' + items.map((x) =>
       '<div class="cart-line"><div class="thumbbox" data-p="' + esc((x.r.photos || [])[0] || '') + '"></div><div><h3>' + esc(x.r.name) + '</h3><div class="meta">Size ' + esc(x.r.size) + '</div><div class="hold-timer" data-exp="' + esc(x.h.expires_at) + '"></div></div>' +
       '<div class="right"><div class="price" style="padding:0">' + esc(f(x.r.price)) + '</div><button class="remove" data-id="' + esc(x.r.product_id) + '">Remove</button></div></div>').join('') + '</div>' +
       '<aside class="summary" id="sum"><h2>Order summary</h2>' +
@@ -22,11 +30,13 @@
       '<p class="muted" style="font-size:.74rem;margin:.4rem 0 1rem">Final amounts are confirmed by our system when you continue.</p>' +
       '<button class="btn btn-block" id="go">Continue to details</button></aside></div>';
     S.$$('.thumbbox').forEach((b) => S.setPhoto(b, b.dataset.p, ''));
-    stopTimers = S.startTimers($('#cart'), load);
+    stopTimers = S.startTimers($('#cart'), () => { flash = 'The hold on a piece in your cart has ended. If it is still in the shop, you can add it again.'; load(); });
     S.$$('.remove').forEach((b) => b.addEventListener('click', async () => { b.disabled = true; await S.api.release(b.dataset.id); load(); }));
     $('#go').addEventListener('click', form);
+    if (formOpen) form();
   }
   function form() {
+    formOpen = true;
     $('#sum').innerHTML = '<h2>Your details</h2><form id="f" novalidate><div class="form-grid">' +
       '<div class="full"><label for="n">Full name</label><input id="n" type="text" autocomplete="name" required></div>' +
       '<div><label for="e">Email</label><input id="e" type="email" autocomplete="email" required></div>' +
@@ -36,11 +46,14 @@
       '<div><label for="z">Postcode</label><input id="z" type="text" autocomplete="postal-code" required></div></div>' +
       '<div id="err" role="alert" style="margin-top:.8rem"></div>' +
       '<button class="btn btn-block" style="margin-top:1rem" type="submit">Review and pay</button></form>';
+    // keep what was typed (in this tab only) in case the cart has to refresh
+    S.$$('#f input, #f textarea').forEach((el) => { el.value = details[el.id] || ''; el.addEventListener('input', () => { details[el.id] = el.value; }); });
     $('#f').addEventListener('submit', submit);
   }
   async function submit(e) {
     e.preventDefault();
     const v = (id) => $('#' + id).value.trim();
+    ['n', 'e', 'p', 'a', 'c', 'z'].forEach((id) => { details[id] = $('#' + id).value; });
     const cust = { name: v('n'), email: v('e'), phone: v('p'), address: v('a'), city: v('c'), postcode: v('z') };
     if (Object.values(cust).some((x) => !x) || !/^\S+@\S+\.\S+$/.test(cust.email)) { $('#err').innerHTML = '<div class="notice err">Please fill in every field with a valid email.</div>'; return; }
     const b = $('#f button'); b.disabled = true; b.textContent = 'Please wait\u2026';
@@ -50,7 +63,6 @@
         const why = { sold: 'Sorry, one of your pieces has just been sold.', empty: 'Your cart is empty or the hold has ended. Please add the piece again.', price_unavailable: 'A price for your country is not set yet. Please message us on WhatsApp.' }[o && o.reason] || 'We could not create the order (' + ((o && o.reason) || 'unknown') + '). Please try again.';
         flash = why; load(); return;
       }
-      flash = '';
       done(o, cust);
     } catch (er) { $('#err').innerHTML = '<div class="notice err">' + esc(er.message) + '</div>'; b.disabled = false; b.textContent = 'Review and pay'; }
   }
