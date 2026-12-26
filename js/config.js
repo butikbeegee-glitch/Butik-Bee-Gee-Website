@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 //  Butik Bee Gee shop - settings.  Edit ONLY this file to connect the shop.
 //
-//  FUNCTIONS_URL: 'https://qcgpgeaxfrwocczkwbny.supabase.co/functions/v1',
+//  FUNCTIONS_URL: 
 //    leave EMPTY to run the shop in DEMO mode with sample products
 //    (nothing is saved, nothing is real - good for looking and testing).
 //    To go live, paste the address of your Supabase functions, which looks like
@@ -10,7 +10,7 @@
 //    NEVER paste any key (anon, service_role, sb_secret_..., sk_..., rk_...) into this file.
 // ---------------------------------------------------------------------------
 window.SHOP_CONFIG = {
-  FUNCTIONS_URL: '',
+  FUNCTIONS_URL: 'https://qcgpgeaxfrwocczkwbny.supabase.co/functions/v1',
 
   WHATSAPP_NUMBER: '601113106613',      // digits only, with country code
   HOLD_MINUTES: 15,                     // how long a piece is held while someone shops
