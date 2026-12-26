@@ -1,7 +1,7 @@
 (function () {
   const S = window.Shop, $ = S.$, esc = S.esc;
   S.chrome('cart'); S.whatsappFloat('Hi Butik Bee Gee, I need help with my order.');
-  let items = [], stopTimers = null;
+  let items = [], stopTimers = null, flash = '';
   async function load() {
     const holds = await S.syncCart();
     const rows = holds.length ? await S.api.catalog(S.getCountry()) : [];
@@ -13,7 +13,7 @@
     if (!items.length) { $('#cart').innerHTML = '<div class="empty"><p>Your cart is empty.</p><p style="margin-top:1rem"><a class="btn" href="shop.html">Browse the shop</a></p></div>'; return; }
     const r0 = items[0].r, sub = items.reduce((a, x) => a + (x.r.price || 0), 0), ship = Math.max.apply(null, items.map((x) => x.r.ship_fee || 0));
     const f = (v) => S.fmt(v, r0.symbol, r0.decimals);
-    $('#cart').innerHTML = '<div class="cart-layout"><div id="lines">' + items.map((x) =>
+    $('#cart').innerHTML = (flash ? '<div class="notice err" style="margin-bottom:1rem" role="alert">' + esc(flash) + '</div>' : '') + '<div class="cart-layout"><div id="lines">' + items.map((x) =>
       '<div class="cart-line"><div class="thumbbox" data-p="' + esc((x.r.photos || [])[0] || '') + '"></div><div><h3>' + esc(x.r.name) + '</h3><div class="meta">Size ' + esc(x.r.size) + '</div><div class="hold-timer" data-exp="' + esc(x.h.expires_at) + '"></div></div>' +
       '<div class="right"><div class="price" style="padding:0">' + esc(f(x.r.price)) + '</div><button class="remove" data-id="' + esc(x.r.product_id) + '">Remove</button></div></div>').join('') + '</div>' +
       '<aside class="summary" id="sum"><h2>Order summary</h2>' +
@@ -46,7 +46,11 @@
     const b = $('#f button'); b.disabled = true; b.textContent = 'Please wait\u2026';
     try {
       const o = await S.api.createOrder(S.getCountry(), cust);
-      if (!o || o.ok === false) { $('#err').innerHTML = '<div class="notice err">We could not create the order (' + esc((o && o.reason) || 'unknown') + '). Please check your cart.</div>'; b.disabled = false; b.textContent = 'Review and pay'; load(); return; }
+      if (!o || o.ok === false) {
+        const why = { sold: 'Sorry, one of your pieces has just been sold.', empty: 'Your cart is empty or the hold has ended. Please add the piece again.', price_unavailable: 'A price for your country is not set yet. Please message us on WhatsApp.' }[o && o.reason] || 'We could not create the order (' + ((o && o.reason) || 'unknown') + '). Please try again.';
+        flash = why; load(); return;
+      }
+      flash = '';
       done(o, cust);
     } catch (er) { $('#err').innerHTML = '<div class="notice err">' + esc(er.message) + '</div>'; b.disabled = false; b.textContent = 'Review and pay'; }
   }
@@ -54,7 +58,7 @@
     if (stopTimers) stopTimers();
     const f = (v) => S.fmt(v, o.symbol, o.decimals);
     $('#cart').innerHTML = '<div class="order-done"><span class="section-label">Order ' + esc(o.order_id) + '</span><h2>Almost there</h2><div class="divider-gold"></div>' +
-      '<div class="notice warn">Payment is not connected yet. This is a prototype of the last step, and no money is taken.</div>' +
+      (S.LIVE ? '' : '<div class="notice warn">Payment is not connected yet. This is a prototype of the last step, and no money is taken.</div>') +
       '<div style="margin-top:1.2rem">' + (o.items || []).map((i) => '<div class="sum-row"><span>' + esc(i.name) + ' (' + esc(i.size) + ')</span><span>' + esc(f(i.price)) + '</span></div>').join('') +
       '<div class="sum-row"><span>Shipping</span><span>' + esc(f(o.shipping)) + '</span></div><div class="sum-row total"><span>Total</span><span>' + esc(f(o.total)) + '</span></div></div>' +
       '<div id="payerr" role="alert" style="margin-top:1rem"></div>' +
